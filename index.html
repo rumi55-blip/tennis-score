@@ -106,7 +106,7 @@ function flow(m){
   const serve=x.s==1?'1st':x.s==2?'2nd':'DF';
   const d=`<td style="border:2px solid var(--${x.w?'b':'a'})"><b>${name(m,...x.who)}</b><br>${x.shot}${x.ok?'で得点':'ミス'}${x.err?'（'+x.err+'）':''}<br>${dtext(x)?'<small>'+dtext(x)+'</small><br>':''}<small>サーブ：${name(m,...x.sv)} ${serve}${stext(x)?'・'+stext(x):''}</small></td>`;
   const c=`<td><input data-c="${m.pts.indexOf(x)}" value="${esc(x.c||'')}" placeholder="コメント" style="width:100%"></td>`;
-  return`<tr>${x.w?c:d}<th>${p[0]}−${p[1]}</th>${x.w?d:c}</tr>`}).join('')}</table></div>`).reverse().join('')}
+  return`<tr>${x.w?c:d}<th><button data-a="fix,${m.pts.indexOf(x)}">${p[0]}−${p[1]}<br>✏️</button></th>${x.w?d:c}</tr>`}).join('')}</table></div>`).reverse().join('')}
 const rate=(a,b)=>b?Math.round(a/b*100)+'%<br><small>'+a+'/'+b+'</small>':'−';
 function stats(){
  const m=sel<0?S.cur:S.old[sel],s=state(m);
@@ -157,9 +157,9 @@ function extra(m){
  h+=`<div class="row"><input data-eo value="${esc(m.opp||'')}" placeholder="相手の団体名"></div>`;
  [0,1].forEach(t=>[0,1].forEach(i=>{const q=m.players[t][i];h+=`<div class="row"><input class="${CL[t]}" data-en="${t}${i}" value="${esc(q.n)}" placeholder="${SIDE[t]}${i+1}" style="flex:2">${['前衛','後衛'].map(v=>btn(v,`epos,${t},${i},${v}`,q.pos==v?'on':'')).join('')}</div>`}));
  const sl=(k,first,opts,v)=>`<div class="row"><select data-p="${k}">${first}${opts.map(([o,l])=>`<option value="${o}" ${o===v?'selected':''}>${l}</option>`).join('')}</select></div>`;
- h+='<h3>1点ずつ直す</h3>'+sl('i','<option value="-1">直す点を選ぶ</option>',m.pts.map((x,i)=>[''+i,`${i+1}点目：${name(m,...x.who)} ${x.shot}${x.ok?'得点':'ミス'}`]),''+pi);
+ h+='<h3 id="fixbox">1点ずつ直す</h3>'+(sel<0?row([btn('✔ 直し終わったら記録に戻る','tab,1','on')]):'')+sl('i','<option value="-1">直す点を選ぶ</option>',m.pts.map((x,i)=>[''+i,`${i+1}点目：${name(m,...x.who)} ${x.shot}${x.ok?'得点':'ミス'}`]),''+pi);
  const x=m.pts[pi];
- if(x)h+=sl('who','',[0,1].flatMap(t=>[0,1].map(i=>[''+t+i,name(m,t,i)])),x.who.join(''))+sl('shot','',[...SHOTS,'サーブ','レシーブ','ダブルフォルト'].map(k=>[k,k]),x.shot)+DET.map(([k,t,v])=>sl(k,`<option value="">${t}なし</option>`,v.map(o=>[o,o]),x[k]||'')).join('')+SV.map(([k,t,v])=>sl(k,`<option value="">${t}なし</option>`,v.map(o=>[o,o]),x[k]||'')).join('')+sl('err','<option value="">ミスの種類なし</option>',['アウト','ネット','チップ'].map(k=>[k,k]),x.err||'')+sl('ok','',[['1','得点'],['0','ミス']],x.ok?'1':'0');
+ if(x)h+=sl('s','',[['1','ファースト'],['2','セカンド'],['0','ダブルフォルト']],''+x.s)+sl('who','',[0,1].flatMap(t=>[0,1].map(i=>[''+t+i,name(m,t,i)])),x.who.join(''))+sl('shot','',[...SHOTS,'サーブ','レシーブ','ダブルフォルト'].map(k=>[k,k]),x.shot)+DET.map(([k,t,v])=>sl(k,`<option value="">${t}なし</option>`,v.map(o=>[o,o]),x[k]||'')).join('')+SV.map(([k,t,v])=>sl(k,`<option value="">${t}なし</option>`,v.map(o=>[o,o]),x[k]||'')).join('')+sl('err','<option value="">ミスの種類なし</option>',['アウト','ネット','チップ'].map(k=>[k,k]),x.err||'')+sl('ok','',[['1','得点'],['0','ミス']],x.ok?'1':'0');
  if(sel>=0)h+=row([btn('記録画面で続きを入力・戻す','resume')])+row([btn(delOk?'もう一度押すと削除':'この試合を削除','del')]);
  return h}
 const db=()=>new Promise((ok,ng)=>{const r=indexedDB.open('st-media',1);r.onupgradeneeded=()=>r.result.createObjectStore('f',{autoIncrement:true});r.onsuccess=()=>ok(r.result);r.onerror=ng});
@@ -178,7 +178,7 @@ async function shrink(f){
 document.addEventListener('change',async e=>{
  const m=cm(),k=e.target.dataset.p;
  if(k){const v=e.target.value,x=m.pts[pi];
-  if(k=='i')pi=+v;else{if(k=='who')x.who=[+v[0],+v[1]];if(k=='shot')x.shot=v;if(k=='err')x.err=v;if(['cs','len','ball','net','sf','sp','sc'].includes(k))x[k]=v;if(k=='ok')x.ok=v=='1';x.w=x.ok?x.who[0]:1-x.who[0]}
+  if(k=='i')pi=+v;else{if(k=='who')x.who=[+v[0],+v[1]];if(k=='shot')x.shot=v;if(k=='err')x.err=v;if(k=='s')x.s=+v;if(['cs','len','ball','net','sf','sp','sc'].includes(k))x[k]=v;if(k=='ok')x.ok=v=='1';x.w=x.ok?x.who[0]:1-x.who[0]}
   save();render()}
  if(['file','camp','camv'].includes(e.target.id)){const m=e.target.id=='file'?cm():S.cur;msg='';m.id=m.id||Date.now();save();
   for(const f of e.target.files){if(f.type.startsWith('video')&&f.size>50e6){msg='50MBを超える動画は保存しませんでした。';continue}
@@ -237,7 +237,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a=='sd'){const s=state(m),sv=[s.st,draft.si??s.si];draft[x]=sval(m,sv,x)==y?'':y}
  if(a=='hand'){const q=m.players[x][y];q.h=q.h=='左'?'右':'左'}
  if(a=='rhand'){const q=S.roster[x];q.h=q.h=='左'?'右':'左';roOpen=true}
- if(a=='tab')roOpen=false});
+ if(a=='tab')roOpen=false;
+ if(a=='fix'){if(tab==1)sel=-1;tab=2;editing=true;pi=+x;draft={};setTimeout(()=>document.getElementById('fixbox')?.scrollIntoView(),50)}});
 document.addEventListener('change',e=>{const i=e.target.dataset.r;if(i!==undefined&&e.target.value!==''){S.cur.players[0][i]={...S.roster[e.target.value]};save();render()}});
 document.addEventListener('input',e=>{const i=e.target.dataset.c;if(i!==undefined){(tab==1?S.cur:cm()).pts[i].c=e.target.value;save()}});
 const DET=[['cs','コース',['ストレート','クロス','センター','その他']],['len','距離',['ショート','中距離','ロング','その他']],['ball','球種',['ロブ','シュート','その他']],['net','決まり方',['ネットイン','ダイレクト']]];
